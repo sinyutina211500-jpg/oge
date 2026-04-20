@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>ЭлектроБитва: Своя игра</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            background: linear-gradient(145deg, #1a4d1a 0%, #0e3a0e 100%);
+            font-family: 'Segoe UI', 'Roboto', 'Arial', sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .game-container {
+            max-width: 1400px;
+            width: 100%;
+            background: rgba(0,30,0,0.5);
+            border-radius: 60px;
+            padding: 20px;
+            box-shadow: 0 20px 30px rgba(0,0,0,0.5);
+            backdrop-filter: blur(2px);
+        }
+        .game-title {
+            text-align: center;
+            font-size: 2.8rem;
+            font-weight: bold;
+            color: #FFD966;
+            text-shadow: 5px 5px 0 #7a4c1a;
+            letter-spacing: 3px;
+            margin-bottom: 30px;
+            background: #2b5e2b;
+            display: inline-block;
+            width: 100%;
+            padding: 15px 0;
+            border-radius: 80px;
+            box-shadow: inset 0 -3px 0 #1e3a1e, 0 8px 16px rgba(0,0,0,0.3);
+        }
+        .jeopardy-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .category-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 5px;
+        }
+        .category-header {
+            background: #0b2f6e;
+            color: #f9e45b;
+            font-size: 1.6rem;
+            font-weight: bold;
+            text-align: center;
+            padding: 20px 10px;
+            border-radius: 40px;
+            box-shadow: 0 6px 0 #041d3a;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border: 1px solid #ffd966;
+        }
+        .questions-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .cell {
+            background: #1e3a5f;
+            background-image: radial-gradient(circle at 20% 30%, rgba(255,215,0,0.2) 2%, transparent 2.5%);
+            background-size: 25px 25px;
+            border-radius: 30px;
+            text-align: center;
+            padding: 30px 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 8px 0 #0a1c2f;
+            border: 1px solid #ffda7c;
+            color: #FFE484;
+            font-size: 2.4rem;
+            font-weight: bold;
+            font-family: monospace;
+        }
+        .cell:hover:not(.disabled) {
+            transform: translateY(-4px);
+            background-color: #2a4c7a;
+            box-shadow: 0 12px 0 #0a1c2f;
+        }
+        .cell.disabled {
+            cursor: default;
+            opacity: 0.5;
+            background: #2c4c2c;
+            box-shadow: 0 4px 0 #0a1c2f;
+            transform: translateY(4px);
+            filter: grayscale(0.2);
+            text-decoration: line-through;
+            pointer-events: none;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        }
+        .modal-card {
+            background: #fef7e0;
+            width: 85%;
+            max-width: 750px;
+            border-radius: 50px;
+            padding: 25px 30px 35px;
+            box-shadow: 0 25px 40px black;
+            border: 3px solid gold;
+            position: relative;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .modal-card h3 {
+            font-size: 1.8rem;
+            color: #2c5e2c;
+            border-left: 12px solid #f0b27a;
+            padding-left: 20px;
+            margin-top: 0;
+        }
+        .task-text {
+            font-size: 1.3rem;
+            background: #fff2cf;
+            padding: 20px;
+            border-radius: 40px;
+            margin: 20px 0;
+            line-height: 1.4;
+            font-weight: 500;
+        }
+        .answer-field {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-top: 15px;
+        }
+        .answer-field input {
+            flex: 2;
+            padding: 12px 18px;
+            font-size: 1.2rem;
+            border-radius: 60px;
+            border: 2px solid #b68b40;
+            background: #fff5e6;
+        }
+        .check-btn {
+            background: #2c7a2c;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.1s linear;
+        }
+        .check-btn:hover {
+            background: #1e5e1e;
+            transform: scale(0.97);
+        }
+        .feedback {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            padding: 10px;
+            border-radius: 30px;
+            background: #e9e9cf;
+        }
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 32px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #a13e3e;
+        }
+        .hint-btn {
+            background: #d4a017;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: bold;
+            margin-right: 15px;
+            cursor: pointer;
+            color: #2d2b1f;
+        }
+        .hint-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1100;
+        }
+        .hint-card {
+            background: #faf3df;
+            width: 70%;
+            max-width: 550px;
+            border-radius: 45px;
+            padding: 20px 25px;
+            border: 3px solid #e6b422;
+            box-shadow: 0 20px 35px black;
+            position: relative;
+        }
+        .hint-card h4 {
+            margin-top: 0;
+            font-size: 1.7rem;
+            color: #7a4c1a;
+        }
+        .hint-content {
+            font-size: 1.2rem;
+            margin: 15px 0;
+        }
+        .hint-img-place, .task-img-place {
+            background: #e2dccd;
+            border-radius: 35px;
+            padding: 10px;
+            text-align: center;
+            margin: 15px 0;
+            font-style: normal;
+            color: #6b4c2c;
+            border: 1px dashed #b97f2e;
+            min-height: 100px;
+        }
+        .task-img-place img, .hint-img-place img {
+            max-width: 100%;
+            border-radius: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .close-hint {
+            background: #ac4e2e;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .local-photo-hint {
+            font-size: 0.85rem;
+            color: #8b6946;
+            margin-top: 8px;
+            font-style: italic;
+        }
+        footer {
+            text-align: center;
+            margin-top: 35px;
+            color: #ffec9f;
+            font-size: 0.9rem;
+        }
+        @media (max-width: 780px) {
+            .category-header { font-size: 1rem; padding: 12px; }
+            .cell { font-size: 1.6rem; padding: 18px; }
+            .task-text { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="game-title">⚡ ЗАРЯЖЕННАЯ ВИКТОРИНА⚡</div>
+
+    <div class="jeopardy-grid">
+        <div class="category-row">
+            <div class="category-header">🔋 ЭЛЕКТРОСТАТИКА</div>
+            <div class="category-header">⚡ ПОСТОЯННЫЙ ТОК</div>
+            <div class="category-header">🔌 СОЕДИНЕНИЯ И ЦЕПИ</div>
+        </div>
+        <div id="rows-container"></div>
+    </div>
+    <footer>✧ Нажми на ячейку → задание. После верного ответа ячейка блокируется. ✧</footer>
+</div>
+
+<!-- Основное модальное окно -->
+<div id="taskModal" class="modal">
+    <div class="modal-card">
+        <span class="close-modal" id="closeModalBtn">&times;</span>
+        <h3 id="modalCategory">Задание</h3>
+        <div id="taskSourceRef" style="font-size:0.85rem; color:#7f6b3c; margin-bottom: 8px;"></div>
+        <div id="taskQuestion" class="task-text">Текст задания появится здесь</div>
+        <div id="taskImagePlace" class="task-img-place">
+            <!-- сюда вставляется локальное фото из поля taskImageLocal -->
+        </div>
+        <div class="answer-field">
+            <input type="text" id="answerInput" placeholder="Ваш ответ (например: +16е или 12)">
+            <button class="check-btn" id="checkAnswerBtn">Проверить</button>
+            <button class="hint-btn" id="showHintBtn">📖 Показать подсказку</button>
+        </div>
+        <div id="feedbackArea" class="feedback"></div>
+    </div>
+</div>
+
+<!-- Окно подсказки -->
+<div id="hintModal" class="hint-modal">
+    <div class="hint-card">
+        <h4>💡 Подсказка + фото</h4>
+        <div id="hintText" class="hint-content">Текст подсказки...</div>
+        <div id="hintImageBlock" class="hint-img-place">
+            🖼️ [Фото подсказки появится здесь]
+        </div>
+        <div style="text-align: right;">
+            <button class="close-hint" id="closeHintBtn">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ============================================================
+    // БАЗА ЗАДАНИЙ (18 штук) 
+    // ДЛЯ ЛОКАЛЬНЫХ ФОТО: используйте поля taskImageLocal и hintImageLocal
+    // Укажите относительный путь к файлу на вашем устройстве (например, "images/task1.jpg" или "photo/zadanie2.png")
+    // Если фото не нужно, оставьте поле пустой строкой "".
+    // ============================================================
+    const questionsDB = [
+        // --- Электростатика (cat=0) ---
+        { cat:0, points:10, fileNum:"8867", text:"Металлическая пластина, имевшая положительный заряд, по модулю равный 10е, при освещении потеряла шесть электронов. Каким стал заряд пластины? Ответ запишите в формате +1е.", answerNorm:"+16е", hint:"Заряд электрона –е. Потеря электрона увеличивает положительный заряд. Исходный +10е, после потери 6 электронов: +10е + 6е = "},
+        { cat:0, points:20, fileNum:"8869", text:"Одному из двух одинаковых металлических шариков сообщили заряд –8q, другому — заряд –2q. Затем шарики соединили проводником. Какими станут заряды шариков после соединения? Ответ запишите в формате –1q.", answerNorm:"-5q", hint:" После соединения шариков заряд перераспределится. Суммарный заряд = –10q, шарики одинаковые ⇒ заряд каждого = " },
+        { cat:0, points:30, fileNum:"8872", text:"Металлическая пластина, имевшая положительный заряд, по модулю равный 10е, при освещении потеряла восемь электронов. Каким стал заряд пластины? Формат ответа: +(1)е.", answerNorm:"+18е", hint:"Начальный +10е, потеря 8 электронов даёт +10е+8е = ", taskImageLocal:"", hintImageLocal:"" },
+        { cat:0, points:40, fileNum:"8874", text:"Имеются два одинаковых проводящих шарика. Одному +8q, другому –4q. Затем шарики привели в соприкосновение и развели. Какими стали заряды? Ответ запишите в формате –(+1)q.", answerNorm:"+2q", hint:"Суммарный заряд +8q-4q = +4q. После контакта заряды распределились поровну.", taskImageLocal:"", hintImageLocal:"" },
+        { cat:0, points:50, fileNum:"9106", text:"Металлическая сфера имеет заряд –1,6 нКл. Сколько избыточных электронов на сфере? Ответ запишите поделив на 10¹⁰.", answerNorm:"1", hint:"Заряд электрона 1,6·10⁻¹⁹ Кл", taskImageLocal:"", hintImageLocal:"п10.jpg" },
+        { cat:0, points:60, fileNum:"9110", text:"Нейтральная капля при облучении потеряла электрон. Каков заряд капли? Укажите знак и число с точностью до десятых. Ответ запишите в кулонах. Перед записью ответа разделите на 10⁻¹⁹.", answerNorm:"+1,6", hint:"Заряд электрона 1,6·10⁻¹⁹ Кл. Потеря электрона → заряд +1,6·10⁻¹⁹ Кл. Делим на 10⁻¹⁹", taskImageLocal:"", hintImageLocal:"" },
+        
+        // --- Постоянный ток (cat=1) ---
+        { cat:1, points:10, fileNum:"19606", text:"При напряжении 110 В на зажимах металлического проводника сила тока равна 4 А. Чему будет равна сила тока при увеличении напряжения на проводнике до 220 В?", answerNorm:"8", hint:".", taskImageLocal:"", hintImageLocal:"п10.jpg" },
+        { cat:1, points:20, fileNum:"25156", text:"Электрический паяльник сопротивлением 100 Ом рассчитан на напряжение 150 В. Какое количество теплоты выделится в паяльнике за 2 мин работы в номинальном режиме? Ответ запишите в джоулях.", answerNorm:"27000", hint:".", taskImageLocal:"", hintImageLocal:"п2030.jpg" },
+        { cat:1, points:30, fileNum:"9092", text:"При напряжении 120 В электрическая лампа в течение 0,5 мин потребила 900 Дж энергии. Чему равна сила тока в лампе? Ответ запишите в амперах.", answerNorm:"0,25", hint:".", taskImageLocal:"", hintImageLocal:"п2030.jpg" },
+        { cat:1, points:40, fileNum:"9091", text:"На велосипеде генератор для двух последовательных ламп. В каждой лампе сила тока 0,3 А, напряжение 6 В. Чему равна работа тока генератора за 2 часа? Ответ запишите в килоджоулях.", answerNorm:"25,92", hint:".", taskImageLocal:"", hintImageLocal:"п40.jpg" },
+        { cat:1, points:50, fileNum:"25312", text:"Электрический паяльник включён в сеть 220 В. За 10 мин выделилось 72,6 кДж теплоты. Чему равно сопротивление паяльника? Ответ запишите в омах.", answerNorm:"400", hint:".", taskImageLocal:"", hintImageLocal:"п2030.jpg" },
+        { cat:1, points:60, fileNum:"9095", text:"Резисторы R₁=10 Ом, R₂=40 Ом, R₃=40 Ом подключены к источнику U=120В так, как показано на рисунке. Какая мощность выделяется в резисторе R₁? Ответ запишите в ваттах.", answerNorm:"160", hint:".", taskImageLocal:"", hintImageLocal:"п60.jpg" },
+        
+        // --- Соединения и цепи (cat=2) ---
+        { cat:2, points:10, fileNum:"8838", text:"Используя данные рисунка, определите показание амперметра А. Ответ запишите в амперах.", answerNorm:"2", hint:".", taskImageLocal:"с10зjpg.jpg", hintImageLocal:"с10.jpg" },
+        { cat:2, points:20, fileNum:"8840", text:"Чему равно общее сопротивление участка, изображенного на рисунке, если R₁=1 Ом, R₂=10 Ом, R₃=10 Ом, R₄=5 Ом? Ответ дайте в омах.", answerNorm:"11", hint:".", taskImageLocal:"с20.jpg", hintImageLocal:"с10.jpg" },
+        { cat:2, points:30, fileNum:"8843", text:"Чему равно общее сопротивление участка цепи, изображенного на рисунке,если R1=1 Ом, R2=3 Ом, R3=10 Ом, R4=10 Ом? Ответ дайте в омах.", answerNorm:"9", hint:".", taskImageLocal:"с30.jpg", hintImageLocal:"с10.jpg" },
+        { cat:2, points:40, fileNum:"8848", text:"Определите показания амперметра А в цепи, схема которой приведена на рисунке? Ответ приведите в амперах.", answerNorm:"1", hint:".", taskImageLocal:"с40.jpg", hintImageLocal:"с10.jpg" },
+        { cat:2, points:50, fileNum:"14201", text:"Три резистора R1=3 Ом, R2=6 Ом, R3=9 Ом, соединены последовательно. Вольтметр, подключенный параллельно второму резистору, показывает напряжение 12 В. Чему равно напряжение на всём участке цепи? Ответ дайте в вольтах.", answerNorm:"36", hint:".", taskImageLocal:"", hintImageLocal:"с10.jpg" },
+        { cat:2, points:60, fileNum:"14326", text:"Два резистора R1=4 кОм, R2=6 кОм соединены последовательно. Идеальный миллиамперметр показывает силу тока в цепи 1,5 мА. Что покажет вольтметр, подключённый к точкам B и С (на R2)? Ответ дайте в вольтах.", answerNorm:"9", hint:".", taskImageLocal:"с60.jpg", hintImageLocal:"с10.jpg" },
+    ];
+
+    // состояния ячеек: правильный ответ -> блокировка
+    let answeredState = new Array(questionsDB.length).fill(false);
+    
+    function findQuestionIndex(cat, points) {
+        return questionsDB.findIndex(q => q.cat === cat && q.points === points);
+    }
+
+    // Генерация сетки
+    const rowsContainer = document.getElementById('rows-container');
+    const pointsValues = [10, 20, 30, 40, 50, 60];
+    let currentQuestionObj = null;
+    let currentQuestionIndex = -1;
+
+    // Элементы модалок
+    const modal = document.getElementById('taskModal');
+    const modalCategoryTitle = document.getElementById('modalCategory');
+    const taskQuestionDiv = document.getElementById('taskQuestion');
+    const taskSourceRefSpan = document.getElementById('taskSourceRef');
+    const taskImagePlaceDiv = document.getElementById('taskImagePlace');
+    const answerInput = document.getElementById('answerInput');
+    const checkBtn = document.getElementById('checkAnswerBtn');
+    const feedbackDiv = document.getElementById('feedbackArea');
+    const showHintBtn = document.getElementById('showHintBtn');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const hintModal = document.getElementById('hintModal');
+    const hintTextSpan = document.getElementById('hintText');
+    const hintImageBlock = document.getElementById('hintImageBlock');
+    const closeHintBtn = document.getElementById('closeHintBtn');
+
+    function closeModalFunc() { modal.style.display = 'none'; currentQuestionObj = null; answerInput.value = ''; feedbackDiv.innerHTML = ''; }
+    function closeHintModalFunc() { hintModal.style.display = 'none'; }
+    closeModalBtn.onclick = closeModalFunc;
+    closeHintBtn.onclick = closeHintModalFunc;
+    window.onclick = function(e) { if(e.target === modal) closeModalFunc(); if(e.target === hintModal) closeHintModalFunc(); };
+
+    // Функция для отображения локального фото (если путь указан)
+    function renderLocalImage(imagePath, container) {
+        if(imagePath && imagePath.trim() !== "") {
+            // Проверяем, что путь ведёт на локальный файл (не URL)
+            // Для локальных файлов используем простой img src
+            container.innerHTML = `<img src="${imagePath}" alt="Локальное фото" style="max-width:100%; border-radius:20px;" onerror="this.onerror=null; this.parentElement.innerHTML='<div style=\'color:#a94442;\'>⚠️ Фото не найдено. Проверьте путь: ${imagePath}</div>';">`;
+        } else {
+            container.innerHTML = `<div style="color:#6b4c2c;</div>`;
+        }
+    }
+
+    // отображение задания с локальным фото
+    function showTask(question, idx) {
+        if(answeredState[idx]) return;
+        currentQuestionObj = question;
+        currentQuestionIndex = idx;
+        let catName = (question.cat === 0) ? "⚡ Электростатика" : (question.cat === 1) ? "🔌 Постоянный ток" : "🔗 Соединения и цепи";
+        modalCategoryTitle.innerHTML = `${catName}  |  ${question.points} баллов`;
+        taskQuestionDiv.innerHTML = question.text;
+        if(question.fileNum) taskSourceRefSpan.innerHTML = `📄 Задание № ${question.fileNum} (из сборника)`;
+        else taskSourceRefSpan.innerHTML = ``;
+        
+        // ВСТАВКА ЛОКАЛЬНОГО ФОТО для задания
+        if(question.taskImageLocal && question.taskImageLocal.trim() !== "") {
+            renderLocalImage(question.taskImageLocal, taskImagePlaceDiv);
+        } else {
+            taskImagePlaceDiv.innerHTML = `<div style="color:#6b4c2c;"</div>`;
+        }
+        
+        answerInput.value = '';
+        feedbackDiv.innerHTML = '';
+        modal.style.display = 'flex';
+    }
+
+    // Проверка ответа и блокировка
+    function checkAnswer() {
+        if(!currentQuestionObj || currentQuestionIndex === -1) return;
+        if(answeredState[currentQuestionIndex]) {
+            feedbackDiv.innerHTML = '⚠️ Этот вопрос уже решён! Ячейка заблокирована.';
+            return;
+        }
+        let userAnswer = answerInput.value.trim();
+        let normalizedUser = userAnswer.toLowerCase().replace(/\s/g, '');
+        let correctNorm = currentQuestionObj.answerNorm.toLowerCase().replace(/\s/g, '');
+        if(normalizedUser === correctNorm) {
+            feedbackDiv.innerHTML = '✅ Абсолютно верно! Вопрос засчитан. Ячейка теперь заблокирована.';
+            feedbackDiv.style.color = '#1f5c1f';
+            feedbackDiv.style.background = '#d9ffd9';
+            answeredState[currentQuestionIndex] = true;
+            updateCellUI(currentQuestionObj.cat, currentQuestionObj.points);
+            setTimeout(() => { closeModalFunc(); }, 1500);
+        } else {
+            feedbackDiv.innerHTML = `❌ Неверно. Правильный ответ: ${currentQuestionObj.answerNorm}. Попробуйте ещё.`;
+            feedbackDiv.style.color = '#9b2e2e';
+            feedbackDiv.style.background = '#ffe0e0';
+        }
+    }
+
+    function updateCellUI(cat, points) {
+        const rows = document.querySelectorAll('.questions-row');
+        const rowIndex = pointsValues.indexOf(points);
+        if(rowIndex === -1) return;
+        const targetRow = rows[rowIndex];
+        if(targetRow) {
+            const cells = targetRow.children;
+            if(cells[cat]) {
+                cells[cat].classList.add('disabled');
+                cells[cat].style.pointerEvents = 'none';
+                cells[cat].onclick = null;
+            }
+        }
+    }
+
+    // Показать подсказку с локальным фото
+    function showHint() {
+        if(!currentQuestionObj) return;
+        hintTextSpan.innerHTML = currentQuestionObj.hint || "Подсказка отсутствует.";
+        if(currentQuestionObj.hintImageLocal && currentQuestionObj.hintImageLocal.trim() !== "") {
+            renderLocalImage(currentQuestionObj.hintImageLocal, hintImageBlock);
+        } else {
+            hintImageBlock.innerHTML = '';
+        }
+        hintModal.style.display = 'flex';
+    }
+
+    // Построение сетки
+    function buildGrid() {
+        for(let i = 0; i < pointsValues.length; i++) {
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'questions-row';
+            for(let cat = 0; cat < 3; cat++) {
+                const points = pointsValues[i];
+                const qIndex = findQuestionIndex(cat, points);
+                if(qIndex !== -1) {
+                    const question = questionsDB[qIndex];
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    if(answeredState[qIndex]) {
+                        cell.classList.add('disabled');
+                        cell.style.pointerEvents = 'none';
+                    }
+                    cell.innerText = points;
+                    cell.addEventListener('click', (function(q, idx) {
+                        return function() {
+                            if(!answeredState[idx]) {
+                                showTask(q, idx);
+                            }
+                        };
+                    })(question, qIndex));
+                    rowDiv.appendChild(cell);
+                } else {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.innerText = points;
+                    cell.style.opacity = '0.6';
+                    cell.style.cursor = 'not-allowed';
+                    rowDiv.appendChild(cell);
+                }
+            }
+            rowsContainer.appendChild(rowDiv);
+        }
+    }
+
+    buildGrid();
+    checkBtn.addEventListener('click', checkAnswer);
+    showHintBtn.addEventListener('click', showHint);
+    answerInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') checkAnswer(); });
+</script>
+</body>
+</html>
